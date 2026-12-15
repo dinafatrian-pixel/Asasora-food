@@ -60,65 +60,6 @@ export const ProductCatalogSkeletonGrid: React.FC<{ count?: number }> = ({ count
   </div>
 );
 
-export const PortalErpSkeleton: React.FC = () => (
-  <div
-    role="status"
-    aria-label="Menyiapkan portal"
-    className="min-h-screen bg-[#F7F8F6] flex"
-  >
-    {/* Sidebar Skeleton */}
-    <aside className="hidden lg:flex w-64 bg-white border-r border-stone-200 flex-col p-5 space-y-6 shrink-0">
-      <div className="flex items-center gap-3 pb-4 border-b border-stone-200">
-        <SkeletonBlock className="w-10 h-10 rounded-xl shrink-0" />
-        <div className="flex-1 space-y-1.5">
-          <SkeletonBlock className="h-3.5 w-28" />
-          <SkeletonBlock className="h-2.5 w-20" />
-        </div>
-      </div>
-      <div className="space-y-2.5">
-        {Array.from({ length: 7 }).map((_, idx) => (
-          <SkeletonBlock key={idx} className="h-9 w-full rounded-lg" />
-        ))}
-      </div>
-    </aside>
-
-    {/* Main Content Skeleton */}
-    <div className="flex-1 flex flex-col min-w-0">
-      <header className="h-16 bg-white border-b border-stone-200 px-6 flex items-center justify-between">
-        <SkeletonBlock className="h-5 w-48" />
-        <div className="flex items-center gap-3">
-          <SkeletonBlock className="h-8 w-24 rounded-lg" />
-          <SkeletonBlock className="h-8 w-8 rounded-full" />
-        </div>
-      </header>
-
-      <main className="p-6 space-y-6 max-w-7xl w-full mx-auto">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, idx) => (
-            <div key={idx} className="bg-white border border-stone-200 rounded-xl p-5 space-y-3">
-              <SkeletonBlock className="h-3 w-24" />
-              <SkeletonBlock className="h-7 w-32" />
-              <SkeletonBlock className="h-2.5 w-20" />
-            </div>
-          ))}
-        </div>
-
-        <div className="bg-white border border-stone-200 rounded-xl p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <SkeletonBlock className="h-5 w-44" />
-            <SkeletonBlock className="h-8 w-32 rounded-lg" />
-          </div>
-          <div className="space-y-3 pt-2">
-            {Array.from({ length: 5 }).map((_, idx) => (
-              <SkeletonBlock key={idx} className="h-12 w-full rounded-lg" />
-            ))}
-          </div>
-        </div>
-      </main>
-    </div>
-  </div>
-);
-
 export const ModalSkeletonFallback: React.FC = () => (
   <div
     role="status"

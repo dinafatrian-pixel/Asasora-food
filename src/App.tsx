@@ -11,7 +11,7 @@ import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { CustomerReviewPortal } from './components/CustomerReviewPortal';
 import { WhatsAppChatbotModal } from './components/WhatsAppChatbotModal';
-import { PortalErpSkeleton, ModalSkeletonFallback } from './components/SkeletonShimmer';
+import { ModalSkeletonFallback } from './components/SkeletonShimmer';
 
 // Code Splitting & Dynamic Imports to drastically minimize initial JS payload (reduces FCP & eliminates Long Main-Thread Tasks)
 const OrderFormSection = lazy(() =>
@@ -19,9 +19,6 @@ const OrderFormSection = lazy(() =>
 );
 const AdminModal = lazy(() =>
   import('./components/AdminModal').then((m) => ({ default: m.AdminModal }))
-);
-const AdminSoraApp = lazy(() =>
-  import('./adminsora/AdminSoraApp').then((m) => ({ default: m.AdminSoraApp }))
 );
 import { syncManager } from './utils/syncManager';
 import {
@@ -72,20 +69,6 @@ export default function App() {
     );
   });
 
-  // Check if visitor accessed AdminSora (e.g. /admin, #admin, ?admin=true, /adminsora)
-  const [isAdminRoute, setIsAdminRoute] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    const hash = (window.location.hash || '').toLowerCase();
-    const search = (window.location.search || '').toLowerCase();
-    const path = (window.location.pathname || '').toLowerCase();
-    return (
-      path.startsWith('/admin') ||
-      path.includes('adminsora') ||
-      hash.startsWith('#admin') ||
-      search.includes('admin')
-    );
-  });
-
   useEffect(() => {
     const handleUrlReviewCheck = () => {
       if (typeof window === 'undefined') return;
@@ -97,13 +80,6 @@ export default function App() {
         search.includes('review') ||
         path.includes('review');
       setIsReviewOnlyMode(isRev);
-
-      const isAdm =
-        path.startsWith('/admin') ||
-        path.includes('adminsora') ||
-        hash.startsWith('#admin') ||
-        search.includes('admin');
-      setIsAdminRoute(isAdm);
     };
 
     window.addEventListener('hashchange', handleUrlReviewCheck);
@@ -880,39 +856,6 @@ export default function App() {
 
   const totalCartCount = cartItems.reduce((sum, it) => sum + it.quantity, 0);
 
-  // Full-Screen Dedicated AdminSora ERP Portal (When URL is /admin, #admin, or /adminsora)
-  if (isAdminRoute) {
-    return (
-      <>
-        <AdminChatNotifier
-          adminWhatsApp={company.whatsapp || '6285271000900'}
-          alwaysShowMonitor={true}
-        />
-        <Suspense fallback={<PortalErpSkeleton />}>
-          <AdminSoraApp
-            onNavigateToPublic={() => {
-              setIsAdminRoute(false);
-              try {
-                window.history.pushState({}, '', '/');
-              } catch {
-                window.location.hash = '';
-              }
-            }}
-            onOpenWebAdmin={() => {
-              setIsAdminRoute(false);
-              setIsAdminOpen(true);
-              try {
-                window.history.pushState({}, '', '/');
-              } catch {
-                window.location.hash = '';
-              }
-            }}
-          />
-        </Suspense>
-      </>
-    );
-  }
-
   // Dedicated Review Portal (Exclusive view for customers scanning QR Code / NFC)
   if (isReviewOnlyMode) {
     return (
@@ -1066,15 +1009,6 @@ export default function App() {
             onAddAdminUser={handleAddAdminUser}
             onDeleteAdminUser={handleDeleteAdminUser}
             onResetAdminUsers={handleResetAdminUsers}
-            onOpenAdminSora={() => {
-              setIsAdminOpen(false);
-              try {
-                window.history.pushState({}, '', '/admin');
-              } catch {
-                window.location.hash = '#admin';
-              }
-              setIsAdminRoute(true);
-            }}
           />
         </Suspense>
       )}

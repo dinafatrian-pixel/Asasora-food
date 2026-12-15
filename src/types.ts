@@ -164,6 +164,17 @@ export interface CloudStorageConfig {
   enabled: boolean;
 }
 
+export interface HeroSlideItem {
+  id: string;
+  badge: string;
+  headline: string;
+  subheadline: string;
+  ctaLabel: string;
+  ctaHref: string;
+  image: string;
+  imageAlt?: string;
+}
+
 export interface CompanyInfo {
   name: string;
   tagline: string;
@@ -177,6 +188,7 @@ export interface CompanyInfo {
   heroTitlePrefix?: string;
   heroTitleHighlight?: string;
   heroSubtitle?: string;
+  heroSlides?: HeroSlideItem[];
   heroValueProps?: { title: string; subtitle: string }[];
   address: string;
   googleMapsUrl?: string;
