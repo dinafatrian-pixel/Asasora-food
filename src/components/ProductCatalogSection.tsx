@@ -336,9 +336,17 @@ export const ProductCatalogSection: React.FC<ProductCatalogSectionProps> = ({
     }
   };
 
+  const handledProductUrlKeyRef = React.useRef<string>('');
+
   useEffect(() => {
-    const checkUrlForProduct = () => {
+    const checkUrlForProduct = (fromHashChange = false) => {
       try {
+        const navEntries = performance.getEntriesByType?.('navigation') as
+          | PerformanceNavigationTiming[]
+          | undefined;
+        const isReload = navEntries?.[0]?.type === 'reload';
+        if (isReload && !fromHashChange) return;
+
         const urlParams = new URLSearchParams(window.location.search);
         let targetId = urlParams.get('product');
 
@@ -354,11 +362,16 @@ export const ProductCatalogSection: React.FC<ProductCatalogSectionProps> = ({
         }
 
         if (targetId) {
+          const visitKey = `${window.location.search}|${window.location.hash}`;
+          if (!fromHashChange && handledProductUrlKeyRef.current === visitKey) {
+            return;
+          }
           const productExists = products.some((p) => p.id === targetId);
           if (productExists) {
+            handledProductUrlKeyRef.current = visitKey;
             setTimeout(() => {
               scrollToTargetProduct(targetId as string);
-            }, 300);
+            }, 200);
           }
         }
       } catch (err) {
@@ -366,7 +379,12 @@ export const ProductCatalogSection: React.FC<ProductCatalogSectionProps> = ({
       }
     };
 
-    checkUrlForProduct();
+    checkUrlForProduct(false);
+    const onHashChange = () => checkUrlForProduct(true);
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      window.removeEventListener('hashchange', onHashChange);
+    };
   }, [products]);
 
   const filteredProducts = products.filter((product) => {

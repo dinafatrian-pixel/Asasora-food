@@ -90,6 +90,44 @@ export default function App() {
     };
   }, []);
 
+  // Ensure mobile & tablet refresh always starts comfortably at top without browser scroll-jump
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'manual';
+      }
+      const navEntries = performance.getEntriesByType?.('navigation') as
+        | PerformanceNavigationTiming[]
+        | undefined;
+      const isReload = navEntries?.[0]?.type === 'reload';
+      const hasDeepLink = Boolean(
+        window.location.search.includes('product=') ||
+          window.location.search.includes('article=') ||
+          window.location.hash.toLowerCase().includes('product-') ||
+          window.location.hash.toLowerCase().includes('article-') ||
+          isReviewOnlyMode
+      );
+
+      if (isReload && !isReviewOnlyMode) {
+        if (window.location.search || window.location.hash) {
+          window.history.replaceState(null, '', window.location.pathname || '/');
+        }
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+        });
+      } else if (!hasDeepLink) {
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+        });
+      }
+    } catch {
+      // Ignore restricted history/performance environments
+    }
+  }, [isReviewOnlyMode]);
+
   // Helper to sanitize company info from any legacy blurb or outdated text
   const cleanCompany = (c: any): CompanyInfo => {
     if (!c || typeof c !== 'object') return initialCompanyInfo;
@@ -876,7 +914,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F8F6] text-stone-900 flex flex-col selection:bg-[#0F5132] selection:text-white font-sans">
+    <div className="min-h-screen w-full overflow-x-clip bg-[#F7F8F6] text-stone-900 flex flex-col selection:bg-[#0F5132] selection:text-white font-sans">
       {/* Global Navigation */}
       <Navbar
         company={company}

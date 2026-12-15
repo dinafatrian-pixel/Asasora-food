@@ -65,10 +65,18 @@ export const ArticlesSection: React.FC<ArticlesSectionProps> = ({
     }
   };
 
+  const handledArticleUrlKeyRef = React.useRef<string>('');
+
   useEffect(() => {
-    const detectArticleFromUrl = () => {
+    const detectArticleFromUrl = (fromNavigationEvent = false) => {
       try {
         if (!articles || articles.length === 0) return;
+
+        const navEntries = performance.getEntriesByType?.('navigation') as
+          | PerformanceNavigationTiming[]
+          | undefined;
+        const isReload = navEntries?.[0]?.type === 'reload';
+        if (isReload && !fromNavigationEvent) return;
 
         const urlParams = new URLSearchParams(window.location.search);
         const articleParam = urlParams.get('article');
@@ -84,6 +92,10 @@ export const ArticlesSection: React.FC<ArticlesSectionProps> = ({
         }
 
         if (targetKey) {
+          const visitKey = `${window.location.search}|${window.location.hash}`;
+          if (!fromNavigationEvent && handledArticleUrlKeyRef.current === visitKey) {
+            return;
+          }
           const match = articles.find((a) => {
             const s = (a.slug || '').toLowerCase();
             const id = (a.id || '').toLowerCase();
@@ -96,6 +108,7 @@ export const ArticlesSection: React.FC<ArticlesSectionProps> = ({
           });
 
           if (match) {
+            handledArticleUrlKeyRef.current = visitKey;
             setActiveArticle(match);
             setTimeout(() => {
               const el =
@@ -104,7 +117,7 @@ export const ArticlesSection: React.FC<ArticlesSectionProps> = ({
               if (el) {
                 el.scrollIntoView({ behavior: 'smooth', block: 'center' });
               }
-            }, 300);
+            }, 250);
           }
         }
       } catch (err) {
@@ -112,13 +125,14 @@ export const ArticlesSection: React.FC<ArticlesSectionProps> = ({
       }
     };
 
-    detectArticleFromUrl();
-    window.addEventListener('popstate', detectArticleFromUrl);
-    window.addEventListener('hashchange', detectArticleFromUrl);
+    detectArticleFromUrl(false);
+    const onNavEvent = () => detectArticleFromUrl(true);
+    window.addEventListener('popstate', onNavEvent);
+    window.addEventListener('hashchange', onNavEvent);
 
     return () => {
-      window.removeEventListener('popstate', detectArticleFromUrl);
-      window.removeEventListener('hashchange', detectArticleFromUrl);
+      window.removeEventListener('popstate', onNavEvent);
+      window.removeEventListener('hashchange', onNavEvent);
     };
   }, [articles]);
 

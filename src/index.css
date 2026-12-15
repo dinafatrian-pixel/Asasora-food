@@ -13,6 +13,17 @@
 /* ==========================================================================
    TIPOGRAFI & AKSESIBILITAS KONTRAS TINGGI (WCAG AA & AAA ≥ 4.5:1)
    ========================================================================== */
+html,
+body {
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+  overflow-anchor: none;
+}
+
+section[id] {
+  scroll-margin-top: 84px;
+}
+
 h1, h2, h3 {
   text-wrap: balance;
 }
@@ -210,11 +221,12 @@ h1, h2, h3 {
     display: block !important;
   }
 
-  /* 3. Optimasi Rendering LCP Smartphone: content-visibility auto */
+  /* 3. Stabilisasi Scroll Smartphone: Hindari content-visibility auto yang memicu lompatan tinggi saat scroll */
   .product-catalog-grid-wrap,
   .product-grid {
-    content-visibility: auto !important;
-    contain-intrinsic-size: 1px 600px !important;
+    content-visibility: visible !important;
+    contain-intrinsic-size: auto !important;
+    overflow-anchor: none;
   }
 
   /* Tombol aksi utama minimal tinggi 48px agar ramah sentuhan jari */
@@ -690,6 +702,7 @@ textarea.text-white,
   .asasora-hero-inner {
     position: relative;
     height: auto !important;
+    min-height: 215px;
     max-width: 100%;
     flex: 1 1 auto;
     background-color: #fffbeb;
