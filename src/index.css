@@ -331,6 +331,9 @@ textarea.text-white,
 
 /* ==========================================================================
    ASASORA HERO CAROUSEL (SCOPED WITH .asasora-hero- PREFIX ONLY)
+   Desktop (min-width: 1025px): Full-frame 550px banner with gradient overlay
+   Tablet & Mobile (max-width: 1024px): Stacked layout — bright food photo top,
+   solid text card bottom, no dark overlay, dark high-contrast typography
    ========================================================================== */
 .asasora-hero-section {
   position: relative;
@@ -449,34 +452,6 @@ textarea.text-white,
   color: #ffffff;
 }
 
-@media (max-width: 768px) {
-  .asasora-hero-carousel,
-  .asasora-hero-container {
-    height: 480px;
-    min-height: 480px;
-    max-height: 480px;
-  }
-
-  .asasora-hero-overlay {
-    background: linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0.52) 0%,
-      rgba(0, 0, 0, 0.62) 55%,
-      rgba(0, 0, 0, 0.48) 100%
-    );
-  }
-
-  .asasora-hero-inner {
-    padding: 0 3.25rem;
-    justify-content: center;
-  }
-
-  .asasora-hero-content {
-    align-items: center;
-    text-align: center;
-  }
-}
-
 .asasora-hero-badge {
   display: inline-flex;
   align-items: center;
@@ -515,16 +490,6 @@ textarea.text-white,
   display: flex;
   align-items: center;
   justify-content: flex-start;
-}
-
-@media (max-width: 768px) {
-  .asasora-hero-subtitle {
-    font-size: 0.95rem;
-  }
-
-  .asasora-hero-actions {
-    justify-content: center;
-  }
 }
 
 .asasora-hero-btn {
@@ -578,8 +543,8 @@ textarea.text-white,
   top: 50%;
   z-index: 10;
   transform: translateY(-50%);
-  width: 42px;
-  height: 42px;
+  width: 46px;
+  height: 46px;
   border-radius: 9999px;
   background-color: rgba(20, 23, 21, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.28);
@@ -610,24 +575,11 @@ textarea.text-white,
 }
 
 .asasora-hero-arrow-prev {
-  left: 0.75rem;
+  left: 1.5rem;
 }
 
 .asasora-hero-arrow-next {
-  right: 0.75rem;
-}
-
-@media (min-width: 768px) {
-  .asasora-hero-arrow {
-    width: 46px;
-    height: 46px;
-  }
-  .asasora-hero-arrow-prev {
-    left: 1.5rem;
-  }
-  .asasora-hero-arrow-next {
-    right: 1.5rem;
-  }
+  right: 1.5rem;
 }
 
 .asasora-hero-dots {
@@ -671,6 +623,211 @@ textarea.text-white,
 .asasora-hero-dot:focus-visible {
   outline: 2px solid #fde047;
   outline-offset: 2px;
+}
+
+/* ==========================================================================
+   HERO CAROUSEL RESPONSIVE — TABLET & MOBILE STACKED LAYOUT (max-width: 1024px)
+   Foto makanan cerah & utuh di atas, blok teks solid krem hangat/putih di bawah
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .asasora-hero-section {
+    background-color: #fffbeb;
+  }
+
+  .asasora-hero-carousel,
+  .asasora-hero-container {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    background-color: #fffbeb;
+  }
+
+  .asasora-hero-track {
+    height: auto !important;
+    align-items: stretch;
+  }
+
+  .asasora-hero-slide {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    background-color: #fffbeb !important;
+  }
+
+  /* Area Foto (Atas) — Tablet: 360px, cerah & utuh tanpa overlay gelap */
+  .asasora-hero-slide > img.asasora-hero-bg,
+  .asasora-hero-bg {
+    position: relative !important;
+    inset: auto !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    height: 360px !important;
+    min-height: 360px !important;
+    max-height: 360px !important;
+    object-fit: cover !important;
+    object-position: center center !important;
+    display: block !important;
+    flex-shrink: 0;
+    transform: none !important;
+  }
+
+  .asasora-hero-slide.asasora-hero-slide-active > img.asasora-hero-bg,
+  .asasora-hero-slide.asasora-hero-slide-active .asasora-hero-bg {
+    transform: none !important;
+  }
+
+  /* Hilangkan lapisan gelap sepenuhnya pada layar HP & Tablet */
+  .asasora-hero-overlay {
+    display: none !important;
+    opacity: 0 !important;
+    background: none !important;
+  }
+
+  /* Area Teks (Bawah Foto) — latar solid krem hangat (#FFFBEB) dengan ruang lega */
+  .asasora-hero-inner {
+    position: relative;
+    height: auto !important;
+    max-width: 100%;
+    flex: 1 1 auto;
+    background-color: #fffbeb;
+    padding: 20px 20px 36px 20px;
+    align-items: flex-start;
+    justify-content: flex-start;
+    border-top: 1px solid #fde68a;
+  }
+
+  .asasora-hero-content {
+    width: 100%;
+    max-width: 44rem;
+    margin: 0 auto;
+    align-items: flex-start;
+    text-align: left;
+    color: #111827;
+  }
+
+  .asasora-hero-badge {
+    background-color: #fef3c7;
+    border: 1px solid #f59e0b;
+    color: #92400e;
+    font-size: 0.6875rem;
+    padding: 0.32rem 0.7rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .asasora-hero-title {
+    color: #111827 !important;
+    font-size: 24px !important;
+    line-height: 1.25 !important;
+    letter-spacing: -0.02em;
+    margin: 0 0 0.55rem 0;
+  }
+
+  .asasora-hero-subtitle {
+    color: #4b5563 !important;
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+    max-width: 100%;
+    margin: 0 0 1.15rem 0;
+  }
+
+  .asasora-hero-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .asasora-hero-btn {
+    background-color: #f97316;
+    color: #ffffff;
+    font-size: 14px !important;
+    padding: 0.75rem 1.5rem;
+    min-height: 48px;
+  }
+
+  /* Posisikan panah tablet tepat di tengah vertikal area foto (360px / 2 = 180px) */
+  .asasora-hero-arrow {
+    top: 180px;
+    width: 40px;
+    height: 40px;
+    background-color: rgba(17, 24, 39, 0.58);
+  }
+
+  .asasora-hero-arrow-prev {
+    left: 1rem;
+  }
+
+  .asasora-hero-arrow-next {
+    right: 1rem;
+  }
+
+  /* Titik indikator di bagian paling bawah di atas latar krem terang */
+  .asasora-hero-dots {
+    bottom: 10px;
+    padding: 0;
+    gap: 0.5rem;
+    background-color: transparent;
+    border: 0;
+  }
+
+  .asasora-hero-dot {
+    width: 9px;
+    height: 9px;
+    background-color: #d6d3d1;
+  }
+
+  .asasora-hero-dot:hover {
+    background-color: #a8a29e;
+  }
+
+  .asasora-hero-dot.asasora-hero-dot-active {
+    width: 26px;
+    background-color: #f97316;
+  }
+}
+
+/* ==========================================================================
+   HERO CAROUSEL RESPONSIVE — LAYAR HP (max-width: 767px)
+   Foto 260px utuh, teks 20px/13px, CTA lebar penuh 100%, panah disembunyikan
+   ========================================================================== */
+@media (max-width: 767px) {
+  .asasora-hero-slide > img.asasora-hero-bg,
+  .asasora-hero-bg {
+    height: 260px !important;
+    min-height: 260px !important;
+    max-height: 260px !important;
+  }
+
+  .asasora-hero-inner {
+    padding: 20px 20px 36px 20px;
+  }
+
+  .asasora-hero-title {
+    font-size: 20px !important;
+    line-height: 1.28 !important;
+  }
+
+  .asasora-hero-subtitle {
+    font-size: 13px !important;
+    line-height: 1.55 !important;
+  }
+
+  .asasora-hero-actions {
+    width: 100%;
+  }
+
+  .asasora-hero-btn {
+    width: 100% !important;
+    font-size: 14px !important;
+    padding: 0.75rem 1.25rem;
+    min-height: 48px;
+  }
+
+  /* Sembunyikan tombol panah kiri/kanan di HP agar tidak menutupi foto makanan */
+  .asasora-hero-arrow {
+    display: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

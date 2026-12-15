@@ -505,6 +505,13 @@ export const ProductCatalogSection: React.FC<ProductCatalogSectionProps> = ({
                 const isLiked = !!likedProductIds[product.id];
                 const productLikes = likeCounts[product.id] ?? 50;
                 const isImageLoaded = !!loadedImages[product.id];
+                const originalPrice = Number(rawProduct.originalPrice || 0);
+                const hasStrikePrice = Boolean(
+                  rawProduct.showOriginalPrice && originalPrice > rawProduct.price
+                );
+                const discountPercent = hasStrikePrice
+                  ? Math.round(((originalPrice - rawProduct.price) / originalPrice) * 100)
+                  : 0;
 
                 return (
                   <div
@@ -607,8 +614,24 @@ export const ProductCatalogSection: React.FC<ProductCatalogSectionProps> = ({
                       </div>
 
                       <div>
-                        <div className="text-[11px] text-stone-500 font-medium">{t('catalog.price_label', 'Harga Menu')}</div>
-                        <div className="text-base sm:text-lg font-extrabold text-[#0F5132] tabular-nums">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-stone-500 font-medium">
+                            {hasStrikePrice
+                              ? t('catalog.promo_price_label', 'Harga Promo')
+                              : t('catalog.price_label', 'Harga Menu')}
+                          </span>
+                          {hasStrikePrice && discountPercent > 0 && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 tabular-nums">
+                              {t('catalog.save_label', 'Hemat')} {discountPercent}%
+                            </span>
+                          )}
+                        </div>
+                        {hasStrikePrice && (
+                          <div className="text-xs font-semibold text-stone-400 line-through tabular-nums mt-0.5">
+                            {formatRupiah(originalPrice)}
+                          </div>
+                        )}
+                        <div className="text-base sm:text-lg font-extrabold text-[#0F5132] tabular-nums leading-tight">
                           {formatRupiah(product.price)}{' '}
                           <span className="text-xs font-normal text-stone-500">
                             / {product.unit}

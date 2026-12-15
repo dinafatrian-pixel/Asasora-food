@@ -18,6 +18,7 @@ import {
   Flame,
   Copy,
   Download,
+  Tag,
 } from 'lucide-react';
 
 interface KatalogTabProps {
@@ -48,6 +49,8 @@ export const KatalogTab: React.FC<KatalogTabProps> = ({
   // New product state
   const [newProdName, setNewProdName] = useState('');
   const [newProdPrice, setNewProdPrice] = useState<number>(35000);
+  const [newProdShowOriginalPrice, setNewProdShowOriginalPrice] = useState(false);
+  const [newProdOriginalPrice, setNewProdOriginalPrice] = useState<number>(0);
   const [newProdUnit, setNewProdUnit] = useState('box');
   const [newProdCategory, setNewProdCategory] = useState<string>('catering & event');
   const [newProdDesc, setNewProdDesc] = useState('');
@@ -55,6 +58,7 @@ export const KatalogTab: React.FC<KatalogTabProps> = ({
   const [newProdMin, setNewProdMin] = useState<number>(1);
   const [newProdBadge, setNewProdBadge] = useState('Menu Pilihan');
   const [newProdPopular, setNewProdPopular] = useState(false);
+  const [onlyStrikePrice, setOnlyStrikePrice] = useState(false);
   const [copiedJson, setCopiedJson] = useState(false);
 
   const editFormRef = useRef<HTMLDivElement | null>(null);
@@ -87,8 +91,52 @@ export const KatalogTab: React.FC<KatalogTabProps> = ({
         matchesCat = true;
       }
     }
-    return matchesSearch && matchesCat;
+    const matchesStrike =
+      !onlyStrikePrice ||
+      Boolean(prod.showOriginalPrice && Number(prod.originalPrice || 0) > prod.price);
+    return matchesSearch && matchesCat && matchesStrike;
   });
+
+  const activeStrikeCount = products.filter(
+    (p) => p.showOriginalPrice && Number(p.originalPrice || 0) > p.price
+  ).length;
+
+  const handleQuickToggleStrikePrice = (prod: Product) => {
+    const currentOrig = Number(prod.originalPrice || 0);
+    if (prod.showOriginalPrice) {
+      onUpdateProduct({
+        ...prod,
+        showOriginalPrice: false,
+      });
+      showNotification(`Harga coret untuk "${prod.name}" dinonaktifkan.`);
+      return;
+    }
+    if (currentOrig > prod.price) {
+      onUpdateProduct({
+        ...prod,
+        showOriginalPrice: true,
+      });
+      showNotification(`Harga coret untuk "${prod.name}" diaktifkan di katalog.`);
+      return;
+    }
+    // Original price not set yet: open edit form with Harga Coret pre-enabled
+    setIsAddingProduct(false);
+    setShowFormDeleteConfirm(false);
+    setEditingProduct({
+      ...prod,
+      minOrder: prod.minOrder || 1,
+      badge: prod.badge || '',
+      isPopular: !!prod.isPopular,
+      showOriginalPrice: true,
+      originalPrice: currentOrig > prod.price ? currentOrig : Math.ceil((prod.price * 1.2) / 1000) * 1000,
+      image:
+        prod.image ||
+        'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80',
+    });
+    setTimeout(() => {
+      editFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  };
 
   const handleStartAdd = () => {
     setEditingProduct(null);
@@ -107,6 +155,8 @@ export const KatalogTab: React.FC<KatalogTabProps> = ({
       minOrder: prod.minOrder || 1,
       badge: prod.badge || '',
       isPopular: !!prod.isPopular,
+      showOriginalPrice: !!prod.showOriginalPrice,
+      originalPrice: prod.originalPrice || 0,
       image:
         prod.image ||
         'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80',
@@ -120,9 +170,15 @@ export const KatalogTab: React.FC<KatalogTabProps> = ({
     e.preventDefault();
     if (!newProdName.trim()) return;
 
+    const cleanPrice = Number(newProdPrice) || 0;
+    const cleanOriginalPrice = Number(newProdOriginalPrice) || 0;
+    const validStrike = newProdShowOriginalPrice && cleanOriginalPrice > cleanPrice;
+
     onAddProduct({
       name: newProdName.trim(),
-      price: Number(newProdPrice) || 0,
+      price: cleanPrice,
+      showOriginalPrice: validStrike,
+      originalPrice: cleanOriginalPrice > 0 ? cleanOriginalPrice : undefined,
       unit: newProdUnit.trim() || 'box',
       category: newProdCategory,
       description:
@@ -139,16 +195,22 @@ export const KatalogTab: React.FC<KatalogTabProps> = ({
     setIsAddingProduct(false);
     setNewProdName('');
     setNewProdPrice(35000);
+    setNewProdShowOriginalPrice(false);
+    setNewProdOriginalPrice(0);
     setNewProdDesc('');
     setNewProdImg('');
     setNewProdBadge('Menu Pilihan');
     setNewProdPopular(false);
-    showNotification('✅ Produk baru berhasil ditambahkan ke katalog!');
+    showNotification('Produk baru berhasil ditambahkan ke katalog!');
   };
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (editingProduct && editingProduct.name.trim()) {
+      const cleanPrice = Number(editingProduct.price) || 0;
+      const cleanOriginalPrice = Number(editingProduct.originalPrice) || 0;
+      const enableStrike = Boolean(editingProduct.showOriginalPrice && cleanOriginalPrice > cleanPrice);
+
       onUpdateProduct({
         ...editingProduct,
         name: editingProduct.name.trim(),
@@ -157,7 +219,9 @@ export const KatalogTab: React.FC<KatalogTabProps> = ({
         image:
           editingProduct.image?.trim() ||
           'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80',
-        price: Number(editingProduct.price) || 0,
+        price: cleanPrice,
+        showOriginalPrice: enableStrike,
+        originalPrice: cleanOriginalPrice > 0 ? cleanOriginalPrice : undefined,
         unit: editingProduct.unit?.trim() || 'box',
         minOrder: Number(editingProduct.minOrder) || 1,
         badge: editingProduct.badge?.trim() || '',
@@ -165,7 +229,7 @@ export const KatalogTab: React.FC<KatalogTabProps> = ({
       });
       setEditingProduct(null);
       setShowFormDeleteConfirm(false);
-      showNotification('✅ Data produk berhasil diperbarui!');
+      showNotification('Data produk berhasil diperbarui!');
     }
   };
 
@@ -330,6 +394,19 @@ export const KatalogTab: React.FC<KatalogTabProps> = ({
               {cat.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setOnlyStrikePrice((prev) => !prev)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 inline-flex items-center gap-1.5 border ${
+              onlyStrikePrice
+                ? 'bg-rose-600 text-white border-rose-700'
+                : 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'
+            }`}
+            title="Filter hanya produk yang menampilkan harga coret di katalog"
+          >
+            <Tag className="w-3.5 h-3.5" />
+            <span>Harga Coret ({activeStrikeCount})</span>
+          </button>
         </div>
       </div>
 
@@ -445,6 +522,74 @@ export const KatalogTab: React.FC<KatalogTabProps> = ({
                   />
                   <span>Tandai Menu Populer</span>
                 </label>
+              </div>
+
+              {/* Pengaturan Harga Coret (Opt-in per produk) */}
+              <div className="sm:col-span-3 bg-white p-3.5 rounded-xl border border-green-200 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 cursor-pointer text-gray-900 font-bold">
+                    <input
+                      type="checkbox"
+                      checked={newProdShowOriginalPrice}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        setNewProdShowOriginalPrice(checked);
+                        if (checked && newProdOriginalPrice <= newProdPrice) {
+                          setNewProdOriginalPrice(Math.ceil((newProdPrice * 1.2) / 1000) * 1000);
+                        }
+                      }}
+                      className="w-4 h-4 text-[#2E6F40] rounded focus:ring-green-500 cursor-pointer"
+                    />
+                    <Tag className="w-3.5 h-3.5 text-rose-600" />
+                    <span>Aktifkan Harga Coret (Tampilkan hanya pada produk terpilih ini)</span>
+                  </label>
+                  <span className="text-[11px] text-gray-500">
+                    Jika tidak dicentang, katalog hanya menampilkan harga normal.
+                  </span>
+                </div>
+
+                {newProdShowOriginalPrice && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end pt-2 border-t border-gray-100">
+                    <div>
+                      <label className="block font-bold text-gray-800 mb-1">
+                        Harga Asli / Sebelum Diskon (Rp)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={newProdOriginalPrice}
+                        onChange={(e) => setNewProdOriginalPrice(parseInt(e.target.value) || 0)}
+                        placeholder="Contoh: 45000"
+                        className="w-full p-2.5 bg-white text-gray-900 rounded-xl border border-gray-300 font-bold text-sm focus:ring-2 focus:ring-[#2E6F40] outline-none"
+                        style={{ color: '#111827', backgroundColor: '#FFFFFF' }}
+                      />
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-200">
+                      {newProdOriginalPrice > newProdPrice ? (
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <div className="text-[10px] font-semibold text-stone-500">Pratinjau Katalog</div>
+                            <div className="flex items-baseline gap-2">
+                              <span className="text-xs text-stone-400 line-through font-semibold tabular-nums">
+                                {formatRupiah(newProdOriginalPrice)}
+                              </span>
+                              <span className="text-sm font-extrabold text-[#0F5132] tabular-nums">
+                                {formatRupiah(newProdPrice)}
+                              </span>
+                            </div>
+                          </div>
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 tabular-nums">
+                            Hemat {Math.round(((newProdOriginalPrice - newProdPrice) / newProdOriginalPrice) * 100)}%
+                          </span>
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-amber-800 font-semibold">
+                          Harga coret harus lebih besar dari harga jual ({formatRupiah(newProdPrice)}) agar tampil di katalog.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="sm:col-span-3">
@@ -680,6 +825,90 @@ export const KatalogTab: React.FC<KatalogTabProps> = ({
                 </label>
               </div>
 
+              {/* Pengaturan Harga Coret (Opt-in per produk) */}
+              <div className="sm:col-span-3 bg-white p-3.5 rounded-xl border border-amber-200 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="flex items-center gap-2 cursor-pointer text-gray-900 font-bold">
+                    <input
+                      type="checkbox"
+                      checked={!!editingProduct.showOriginalPrice}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        const currOrig = Number(editingProduct.originalPrice || 0);
+                        setEditingProduct({
+                          ...editingProduct,
+                          showOriginalPrice: checked,
+                          originalPrice:
+                            checked && currOrig <= editingProduct.price
+                              ? Math.ceil((editingProduct.price * 1.2) / 1000) * 1000
+                              : currOrig,
+                        });
+                      }}
+                      className="w-4 h-4 text-[#2E6F40] rounded focus:ring-amber-500 cursor-pointer"
+                    />
+                    <Tag className="w-3.5 h-3.5 text-rose-600" />
+                    <span>Aktifkan Harga Coret (Tampilkan hanya pada produk terpilih ini)</span>
+                  </label>
+                  <span className="text-[11px] text-gray-500">
+                    Hanya produk yang dicentang yang menampilkan harga coret di katalog.
+                  </span>
+                </div>
+
+                {editingProduct.showOriginalPrice && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end pt-2 border-t border-amber-100">
+                    <div>
+                      <label className="block font-bold text-gray-800 mb-1">
+                        Harga Asli / Sebelum Diskon (Rp)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={editingProduct.originalPrice || 0}
+                        onChange={(e) =>
+                          setEditingProduct({
+                            ...editingProduct,
+                            originalPrice: parseInt(e.target.value) || 0,
+                          })
+                        }
+                        placeholder="Contoh: 45000"
+                        className="w-full p-2.5 bg-white text-gray-900 rounded-xl border border-amber-300 font-bold text-sm focus:ring-2 focus:ring-amber-500 outline-none"
+                        style={{ color: '#111827', backgroundColor: '#FFFFFF' }}
+                      />
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-stone-50 border border-stone-200">
+                      {Number(editingProduct.originalPrice || 0) > editingProduct.price ? (
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <div className="text-[10px] font-semibold text-stone-500">Pratinjau Katalog</div>
+                            <div className="flex items-baseline gap-2">
+                              <span className="text-xs text-stone-400 line-through font-semibold tabular-nums">
+                                {formatRupiah(Number(editingProduct.originalPrice || 0))}
+                              </span>
+                              <span className="text-sm font-extrabold text-[#0F5132] tabular-nums">
+                                {formatRupiah(editingProduct.price)}
+                              </span>
+                            </div>
+                          </div>
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 tabular-nums">
+                            Hemat{' '}
+                            {Math.round(
+                              ((Number(editingProduct.originalPrice || 0) - editingProduct.price) /
+                                Number(editingProduct.originalPrice || 1)) *
+                                100
+                            )}
+                            %
+                          </span>
+                        </div>
+                      ) : (
+                        <p className="text-[11px] text-amber-800 font-semibold">
+                          Harga coret harus lebih besar dari harga jual ({formatRupiah(editingProduct.price)}) agar tampil di katalog.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="sm:col-span-3">
                 <label className="block font-bold text-gray-800 mb-1">Deskripsi</label>
                 <textarea
@@ -753,6 +982,11 @@ export const KatalogTab: React.FC<KatalogTabProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredProducts.map((prod) => {
           const isCurrentEditing = editingProduct?.id === prod.id;
+          const origPrice = Number(prod.originalPrice || 0);
+          const hasStrike = Boolean(prod.showOriginalPrice && origPrice > prod.price);
+          const discountPct = hasStrike
+            ? Math.round(((origPrice - prod.price) / origPrice) * 100)
+            : 0;
           return (
             <div
               key={prod.id}
@@ -783,8 +1017,14 @@ export const KatalogTab: React.FC<KatalogTabProps> = ({
                     <span>Favorit</span>
                   </span>
                 )}
+                {hasStrike && (
+                  <span className="absolute bottom-2 right-2 bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1 tabular-nums">
+                    <Tag className="w-3 h-3" />
+                    <span>Harga Coret -{discountPct}%</span>
+                  </span>
+                )}
                 {isCurrentEditing && (
-                  <span className="absolute bottom-2 left-2 bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm animate-pulse">
+                  <span className="absolute bottom-2 left-2 bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-sm">
                     Sedang Diedit
                   </span>
                 )}
@@ -809,35 +1049,62 @@ export const KatalogTab: React.FC<KatalogTabProps> = ({
                   </p>
                 </div>
 
-                <div className="pt-2 border-t border-gray-100 flex items-center justify-between">
-                  <div>
-                    <span className="text-xs font-black text-[#2E6F40]">
-                      {formatRupiah(prod.price)}
+                <div className="pt-2 border-t border-gray-100 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      {hasStrike && (
+                        <div className="text-[10px] text-stone-400 line-through font-semibold tabular-nums leading-none mb-0.5">
+                          {formatRupiah(origPrice)}
+                        </div>
+                      )}
+                      <div>
+                        <span className="text-xs font-black text-[#2E6F40] tabular-nums">
+                          {formatRupiah(prod.price)}
+                        </span>
+                        <span className="text-[10px] text-gray-400"> / {prod.unit}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleStartEdit(prod)}
+                        className="p-1.5 text-gray-600 hover:text-[#2E6F40] hover:bg-green-50 rounded-lg border border-gray-200 transition cursor-pointer active:scale-95 flex items-center gap-1 text-[11px] font-bold"
+                        title="Edit Produk"
+                      >
+                        <Edit2 className="w-3.5 h-3.5 text-[#F3C623]" />
+                        <span className="hidden sm:inline">Edit</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setProductToDelete(prod)}
+                        className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg border border-red-200 transition cursor-pointer active:scale-95 flex items-center gap-1 text-[11px] font-bold"
+                        title="Hapus Produk"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Hapus</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Quick Opt-In Toggle Harga Coret */}
+                  <button
+                    type="button"
+                    onClick={() => handleQuickToggleStrikePrice(prod)}
+                    className={`w-full py-1.5 px-2.5 rounded-lg text-[11px] font-bold border transition cursor-pointer flex items-center justify-center gap-1.5 ${
+                      hasStrike
+                        ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                        : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100 hover:text-stone-900'
+                    }`}
+                  >
+                    <Tag className="w-3 h-3" />
+                    <span>
+                      {hasStrike
+                        ? 'Nonaktifkan Harga Coret'
+                        : 'Pilih untuk Harga Coret'}
                     </span>
-                    <span className="text-[10px] text-gray-400"> / {prod.unit}</span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleStartEdit(prod)}
-                      className="p-1.5 text-gray-600 hover:text-[#2E6F40] hover:bg-green-50 rounded-lg border border-gray-200 transition cursor-pointer active:scale-95 flex items-center gap-1 text-[11px] font-bold"
-                      title="Edit Produk"
-                    >
-                      <Edit2 className="w-3.5 h-3.5 text-[#F3C623]" />
-                      <span className="hidden sm:inline">Edit</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setProductToDelete(prod)}
-                      className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-lg border border-red-200 transition cursor-pointer active:scale-95 flex items-center gap-1 text-[11px] font-bold"
-                      title="Hapus Produk"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      <span className="hidden sm:inline">Hapus</span>
-                    </button>
-                  </div>
+                  </button>
                 </div>
               </div>
             </div>

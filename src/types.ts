@@ -9,6 +9,8 @@ export interface Product {
   name: string;
   category: ProductCategory;
   price: number;
+  originalPrice?: number;
+  showOriginalPrice?: boolean;
   unit: string;
   description: string;
   image: string;
